@@ -95,6 +95,8 @@ export default function Home() {
   const resetAnalysis = () => {
     setResult(null);
     setError('');
+    setReviews('');
+    setUrl('');
   };
 
   /* ─── Score Ring Color ─── */
@@ -149,51 +151,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* ── Usage Warning Banner ── */}
-      {usage && usage.remaining <= 1 && !result && (
-        <div
-          style={{
-            background:
-              usage.remaining === 0
-                ? 'linear-gradient(135deg, rgba(239,68,68,0.12), rgba(239,68,68,0.04))'
-                : 'linear-gradient(135deg, rgba(249,115,22,0.12), rgba(249,115,22,0.04))',
-            border: `1px solid ${usage.remaining === 0 ? T.red : T.orange}`,
-            color: usage.remaining === 0 ? T.red : T.orange,
-            padding: '14px 24px',
-            textAlign: 'center',
-            fontSize: '14px',
-            fontWeight: 500,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '12px',
-            flexWrap: 'wrap',
-            animation: 'slideDown 0.4s ease',
-          }}
-        >
-          <span>
-            {usage.remaining === 0
-              ? "🚫 You\u0027ve used all 3 free reports this month."
-              : `⚠️ You have ${usage.remaining} free report remaining this month.`}
-          </span>
-          <button
-            onClick={handleUpgrade}
-            style={{
-              background: usage.remaining === 0 ? T.red : T.orange,
-              color: '#fff',
-              border: 'none',
-              padding: '6px 16px',
-              borderRadius: '6px',
-              fontWeight: 600,
-              fontSize: '13px',
-              cursor: 'pointer',
-              fontFamily: T.body,
-            }}
-          >
-            Contact Us
-          </button>
-        </div>
-      )}
+
 
       {/* ══════════════ HEADER ══════════════ */}
       <header
@@ -533,17 +491,7 @@ export default function Home() {
                 ✨ Analyze Trust Score
               </button>
 
-              {/* Free tier notice */}
-              <p
-                style={{
-                  textAlign: 'center',
-                  fontSize: '13px',
-                  color: T.muted,
-                  marginTop: '14px',
-                }}
-              >
-                ✨ Free: 3 reports per month
-              </p>
+
             </div>
 
             {/* ── How It Works ── */}

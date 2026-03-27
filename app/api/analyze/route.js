@@ -12,23 +12,8 @@ export async function POST(request) {
     const forwarded = request.headers.get('x-forwarded-for');
     const ip = forwarded ? forwarded.split(',')[0].trim() : '127.0.0.1';
 
-    // Check usage limits
-    const usage = await checkUsage(ip);
-    if (!usage.isAllowed) {
-      return NextResponse.json(
-        {
-          error: 'free_limit_reached',
-          message:
-            'You have used all 3 free reports this month. Please try again next month.',
-          usage: {
-            used: usage.used,
-            limit: usage.limit,
-            remaining: 0,
-          },
-        },
-        { status: 429 }
-      );
-    }
+    // Usage limits disabled for now
+    // const usage = await checkUsage(ip);
 
     let reviewsText = '';
     let listingContext = '';
