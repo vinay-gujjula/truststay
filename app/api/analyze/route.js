@@ -1,81 +1,64 @@
 import { NextResponse } from 'next/server';
-import { scrapeAirbnbListing } from '../../../lib/scraper';
-import { checkUsage, incrementUsage, isPaidUser } from '../../../lib/usage';
+import { scrapeUrl } from '../../../lib/scraper';
+import { checkUsage, incrementUsage } from '../../../lib/usage';
+import { getCachedAnalysis, setCachedAnalysis } from '../../../lib/cache';
 
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { mode, reviews, url, isPaid } = body;
+    const { mode, reviews, url } = body;
 
     // Get user IP
     const forwarded = request.headers.get('x-forwarded-for');
     const ip = forwarded ? forwarded.split(',')[0].trim() : '127.0.0.1';
 
-    // Check usage limits for free users
-    const paid = isPaid || isPaidUser(ip);
-    if (!paid) {
-      const usage = checkUsage(ip);
-      if (!usage.isAllowed) {
-        return NextResponse.json(
-          {
-            error: 'free_limit_reached',
-            message:
-              'You have used all 3 free reports this month. Upgrade to Pro for unlimited reports.',
-            usage: {
-              used: usage.used,
-              limit: usage.limit,
-              remaining: 0,
-            },
+    // Check usage limits
+    const usage = await checkUsage(ip);
+    if (!usage.isAllowed) {
+      return NextResponse.json(
+        {
+          error: 'free_limit_reached',
+          message:
+            'You have used all 3 free reports this month. Please try again next month.',
+          usage: {
+            used: usage.used,
+            limit: usage.limit,
+            remaining: 0,
           },
-          { status: 429 }
-        );
-      }
+        },
+        { status: 429 }
+      );
     }
 
     let reviewsText = '';
     let listingContext = '';
 
     if (mode === 'url') {
-      // Validate Airbnb URL
-      if (!url || !url.includes('airbnb')) {
+      // Validate URL
+      if (!url || !url.startsWith('http')) {
         return NextResponse.json(
           {
             error: 'invalid_url',
             message:
-              'Please enter a valid Airbnb listing URL (e.g., https://www.airbnb.com/rooms/12345)',
+              'Please enter a valid URL (e.g., https://any-website.com/product-or-place)',
           },
           { status: 400 }
         );
       }
 
       try {
-        const listing = await scrapeAirbnbListing(url);
+        const scraped = await scrapeUrl(url);
 
-        if (!listing.reviews || listing.reviews.length === 0) {
-          return NextResponse.json(
-            {
-              error: 'no_reviews',
-              message:
-                'No reviews found for this listing. The listing may be new or the page structure may have changed.',
-            },
-            { status: 422 }
-          );
+        reviewsText = scraped.content;
+        if (scraped.title) {
+          listingContext = `\nPAGE CONTEXT:\n- Title: ${scraped.title}\n- URL: ${scraped.url}\n`;
         }
-
-        reviewsText = listing.reviews.join('\n\n---\n\n');
-        listingContext = `
-LISTING CONTEXT:
-- Title: ${listing.listingTitle}
-- Description: ${listing.listingDescription}
-- Amenities: ${listing.amenities.join(', ') || 'Not available'}
-- Total Reviews Found: ${listing.reviewCount}
-`;
       } catch (scrapeError) {
         console.error('Scraping error:', scrapeError);
         return NextResponse.json(
           {
             error: 'scrape_failed',
-            message: `Failed to scrape listing: ${scrapeError.message}. Please try pasting reviews manually instead.`,
+            message: `Failed to scrape URL: ${scrapeError.message}. Please try pasting reviews manually instead.`,
           },
           { status: 500 }
         );
@@ -95,25 +78,41 @@ LISTING CONTEXT:
       reviewsText = reviews.trim();
     }
 
+    // Check cache first (24-hour cache)
+    const cached = await getCachedAnalysis(reviewsText);
+    if (cached) {
+      // Still count usage even for cached results
+      await incrementUsage(ip);
+      const updatedUsage = await checkUsage(ip);
+      return NextResponse.json({
+        success: true,
+        analysis: cached,
+        cached: true,
+        usage: {
+          used: updatedUsage.used,
+          limit: updatedUsage.limit,
+          remaining: updatedUsage.remaining,
+        },
+      });
+    }
+
     // Build prompt
-    const prompt = `You are an expert Airbnb trust analyst. Analyze these reviews for fake patterns and trustworthiness.
+    const prompt = `Analyze ALL the reviews provided. Do NOT judge fake vs real reviews. Simply summarize what people are genuinely saying.
 
 ${listingContext}
 
 REVIEWS:
 ${reviewsText}
 
-Detect: fake signals (vague praise, similar language, burst posting), red flags (amenity discrepancies, repeated complaints), genuine positives (specific details, personal stories).
-
-Respond ONLY in this JSON (no markdown, no code fences, no extra text):
+Respond ONLY in this exact JSON format (no markdown, no code fences, no extra text):
 {
-  "trustScore": <0-100>,
-  "verdict": "<one sentence>",
-  "redFlags": ["<item 1>", "<item 2>", "<item 3>"],
-  "fakeReviewSignals": ["<item 1>", "<item 2>"],
-  "positives": ["<item 1>", "<item 2>", "<item 3>"],
-  "recommendation": "<2-3 sentences>",
-  "reviewsAnalyzed": <number>
+  "trustScore": <0-100 based on overall sentiment>,
+  "verdict": "<one clear sentence summary>",
+  "redFlags": ["<top 3 most common negatives people mention>"],
+  "fakeReviewSignals": ["<top 2 concerns or warnings from reviews>"],
+  "positives": ["<top 3 most common positives people mention>"],
+  "recommendation": "<2-3 sentence plain English recommendation — is it worth it or not?>",
+  "reviewsAnalyzed": <number of reviews detected>
 }`;
 
     // Check for API key
@@ -122,8 +121,7 @@ Respond ONLY in this JSON (no markdown, no code fences, no extra text):
       return NextResponse.json(
         {
           error: 'config_error',
-          message:
-            'GEMINI_API_KEY is not configured. Please add it to your .env.local file.',
+          message: 'GEMINI_API_KEY is not configured.',
         },
         { status: 500 }
       );
@@ -131,7 +129,7 @@ Respond ONLY in this JSON (no markdown, no code fences, no extra text):
 
     // Call Gemini API
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -169,19 +167,17 @@ Respond ONLY in this JSON (no markdown, no code fences, no extra text):
         redFlags: ['Unable to parse detailed analysis'],
         fakeReviewSignals: ['Analysis incomplete'],
         positives: ['Reviews were submitted for analysis'],
-        recommendation:
-          'We encountered an issue analyzing these reviews. Please try again or paste reviews in a different format.',
+        recommendation: 'We encountered an issue analyzing these reviews. Please try again or paste reviews in a different format.',
         reviewsAnalyzed: 0,
       };
     }
 
-    // Increment usage counter
-    if (!paid) {
-      incrementUsage(ip);
-    }
+    // Cache the result for 24 hours
+    await setCachedAnalysis(reviewsText, analysis);
 
-    // Get updated usage
-    const updatedUsage = checkUsage(ip);
+    // Increment usage
+    await incrementUsage(ip);
+    const updatedUsage = await checkUsage(ip);
 
     return NextResponse.json({
       success: true,

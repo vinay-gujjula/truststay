@@ -1,20 +1,20 @@
 import { Metadata } from 'next';
 
 export const metadata = {
-  title: 'TrustStay — Know the Truth Before You Book',
+  title: 'TrustStay — Know the Truth Before You Decide',
   description:
-    'AI-powered Airbnb review analysis. Detect fake reviews, red flags, and get a Trust Score before you book your next stay.',
+    'AI-powered review analysis for anything. Paste reviews from any website and get a Trust Score before you decide.',
   keywords: [
-    'Airbnb',
-    'trust score',
-    'fake reviews',
     'review analysis',
-    'travel safety',
+    'trust score',
+    'product reviews',
+    'AI review analyzer',
+    'review summary',
   ],
   openGraph: {
-    title: 'TrustStay — AI-Powered Airbnb Trust Analysis',
+    title: 'TrustStay — AI-Powered Review Analysis',
     description:
-      'Detect fake Airbnb reviews and get a Trust Score before you book.',
+      'Analyze reviews from any website and get a Trust Score before you decide.',
     type: 'website',
   },
 };

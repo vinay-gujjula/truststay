@@ -89,17 +89,8 @@ export default function Home() {
     }
   };
 
-  // Upgrade handler
-  const handleUpgrade = async () => {
-    try {
-      const res = await fetch('/api/create-checkout', { method: 'POST' });
-      const data = await res.json();
-      if (data.url) window.location.href = data.url;
-      else setError('Could not start checkout. Please try again.');
-    } catch {
-      setError('Network error during checkout.');
-    }
-  };
+  // Upgrade handler (payments disabled)
+  const handleUpgrade = () => {};
 
   const resetAnalysis = () => {
     setResult(null);
@@ -199,7 +190,7 @@ export default function Home() {
               fontFamily: T.body,
             }}
           >
-            Upgrade to Pro — $7/mo
+            Contact Us
           </button>
         </div>
       )}
@@ -251,14 +242,12 @@ export default function Home() {
                 marginTop: '2px',
               }}
             >
-              AI-powered Airbnb review analysis
+              AI-powered review analysis for anything
             </p>
           </div>
         </div>
 
-        <button
-          id="upgrade-header-btn"
-          onClick={handleUpgrade}
+        <div
           style={{
             background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.04))',
             border: `1px solid rgba(245,158,11,0.3)`,
@@ -267,23 +256,11 @@ export default function Home() {
             borderRadius: T.radiusXs,
             fontWeight: 600,
             fontSize: '14px',
-            cursor: 'pointer',
             fontFamily: T.body,
-            transition: 'all 0.2s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background =
-              'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.1))';
-            e.currentTarget.style.borderColor = 'rgba(245,158,11,0.5)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background =
-              'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.04))';
-            e.currentTarget.style.borderColor = 'rgba(245,158,11,0.3)';
           }}
         >
-          ✨ Pro — $7/mo
-        </button>
+          ✨ Free to Use
+        </div>
       </header>
 
       {/* ══════════════ MAIN CONTENT ══════════════ */}
@@ -329,7 +306,7 @@ export default function Home() {
                   marginBottom: '24px',
                 }}
               >
-                🔥 Don't get burned on your next trip
+                🔥 Don't waste time reading endless reviews
               </div>
 
               <h2
@@ -347,7 +324,7 @@ export default function Home() {
               >
                 Know the Truth
                 <br />
-                Before You Book
+                Before You Decide
               </h2>
 
               <p
@@ -359,9 +336,9 @@ export default function Home() {
                   lineHeight: 1.7,
                 }}
               >
-                Paste Airbnb reviews or drop a listing URL — our AI detects fake
-                reviews, hidden red flags, and gives you a trust score so you
-                book with confidence.
+                Paste any reviews or drop a listing URL — our AI analyzes all
+                the reviews and gives you a score so you decide with
+                confidence.
               </p>
             </div>
 
@@ -389,7 +366,7 @@ export default function Home() {
               >
                 {[
                   { id: 'paste', label: '📋 Paste Reviews' },
-                  { id: 'url', label: '🔗 Airbnb URL' },
+                  { id: 'url', label: '🔗 Drop a URL' },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -426,7 +403,7 @@ export default function Home() {
                   id="reviews-input"
                   value={reviews}
                   onChange={(e) => setReviews(e.target.value)}
-                  placeholder={`Paste Airbnb reviews here...\n\nExample:\n"Great place! Loved the view. Host was very responsive and the apartment was exactly as pictured. Would definitely stay again."\n\n"The location was perfect — walking distance to everything. Clean, modern, and the check-in process was seamless."`}
+                  placeholder={`Paste reviews here...\n\nExample:\n"Great place! Loved the view. Very responsive and everything was exactly as pictured. Would definitely recommend."\n\n"The location was perfect — walking distance to everything. Clean, modern, and the process was seamless."`}
                   style={{
                     width: '100%',
                     minHeight: '200px',
@@ -457,7 +434,7 @@ export default function Home() {
                     type="url"
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
-                    placeholder="https://www.airbnb.com/rooms/12345678"
+                    placeholder="https://any-website.com/product-or-place"
                     style={{
                       width: '100%',
                       background: 'rgba(10,14,26,0.6)',
@@ -483,8 +460,8 @@ export default function Home() {
                       lineHeight: 1.5,
                     }}
                   >
-                    ℹ️ URL mode uses the Decodo Scraper API to fetch reviews
-                    directly from Airbnb. Make sure DECODO_API_KEY is configured.
+                    ℹ️ Paste any product, restaurant, hotel or listing URL
+                    from any website
                   </p>
                 </div>
               )}
@@ -565,18 +542,7 @@ export default function Home() {
                   marginTop: '14px',
                 }}
               >
-                Free: 3 reports/month •{' '}
-                <span
-                  onClick={handleUpgrade}
-                  style={{
-                    color: T.amber,
-                    cursor: 'pointer',
-                    textDecoration: 'underline',
-                    textUnderlineOffset: '3px',
-                  }}
-                >
-                  Upgrade for unlimited
-                </span>
+                ✨ Free: 3 reports per month
               </p>
             </div>
 
@@ -596,7 +562,7 @@ export default function Home() {
           fontSize: '13px',
         }}
       >
-        © {new Date().getFullYear()} TrustStay · AI-Powered Airbnb Trust
+        © {new Date().getFullYear()} TrustStay · AI-Powered Review
         Analysis
       </footer>
     </div>
@@ -657,8 +623,7 @@ function LoadingView() {
             lineHeight: 1.6,
           }}
         >
-          AI is reading every review for patterns, fake signals, and red
-          flags...
+          AI is reading every review and analyzing patterns...
         </p>
         <div
           style={{
@@ -819,7 +784,7 @@ function ResultsView({
               marginBottom: '16px',
             }}
           >
-            🚩 Red Flags Detected
+            👎 Common Negatives
           </h3>
           {result.redFlags.map((flag, i) => (
             <div
@@ -874,7 +839,7 @@ function ResultsView({
               marginBottom: '16px',
             }}
           >
-            🤖 Fake Review Signals
+            ⚠️ Watch Out For
           </h3>
           {result.fakeReviewSignals.map((signal, i) => (
             <div
@@ -1003,9 +968,6 @@ function ResultsView({
       {/* Action Buttons */}
       <div
         style={{
-          display: 'flex',
-          gap: '12px',
-          flexWrap: 'wrap',
           animation: 'fadeIn 0.5s ease 0.5s both',
         }}
       >
@@ -1013,50 +975,21 @@ function ResultsView({
           id="analyze-another-btn"
           onClick={onReset}
           style={{
-            flex: 1,
-            minWidth: '180px',
-            padding: '14px 24px',
-            background: 'transparent',
-            border: `1px solid ${T.border}`,
-            borderRadius: T.radiusSm,
-            color: T.text,
-            fontWeight: 600,
-            fontSize: '15px',
-            cursor: 'pointer',
-            fontFamily: T.body,
-            transition: 'all 0.2s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = T.muted;
-            e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = T.border;
-            e.currentTarget.style.background = 'transparent';
-          }}
-        >
-          ← Analyze Another
-        </button>
-        <button
-          id="upgrade-results-btn"
-          onClick={onUpgrade}
-          style={{
-            flex: 1,
-            minWidth: '180px',
-            padding: '14px 24px',
+            width: '100%',
+            padding: '16px 24px',
             background: 'linear-gradient(135deg, #f59e0b, #d97706)',
             border: 'none',
             borderRadius: T.radiusSm,
             color: '#000',
             fontWeight: 700,
-            fontSize: '15px',
+            fontSize: '16px',
             cursor: 'pointer',
             fontFamily: T.body,
             boxShadow: '0 4px 20px rgba(245,158,11,0.3)',
             transition: 'all 0.2s ease',
           }}
         >
-          ✨ Upgrade Pro $7/mo
+          ← Analyze Another
         </button>
       </div>
     </div>
@@ -1071,17 +1004,17 @@ function HowItWorks() {
     {
       icon: '📋',
       title: 'Paste Reviews',
-      desc: 'Copy reviews from any Airbnb listing or drop the URL directly.',
+      desc: 'Copy reviews from any website or drop the URL directly.',
     },
     {
       icon: '🤖',
-      title: 'AI Detects Patterns',
-      desc: 'Our AI reads every word, detecting fake signals, vague praise, and suspicious patterns.',
+      title: 'AI Analyzes All Reviews',
+      desc: 'Our AI reads every review, analyzes all reviews.',
     },
     {
       icon: '🛡️',
       title: 'Get Trust Score',
-      desc: 'Receive a 0-100 trust score with red flags, fake signals, and a plain English recommendation.',
+      desc: 'Receive a 0-100 score with good points, bad points and a plain English recommendation.',
     },
   ];
 
